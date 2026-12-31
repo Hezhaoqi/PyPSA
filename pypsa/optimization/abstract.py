@@ -292,13 +292,6 @@ def _all_tracked_limits(
         if "e_sum_min" in c.static
         for limit in _tracked_limits(c, weights, snapshots, bounded)
     ]
-    if tracked:
-        logger.warning(
-            "Volume limits %s are tracked across the rolling horizon without "
-            "foresight: each window only sees what previous windows left open. "
-            "The dispatch pattern depends on the window order.",
-            ", ".join(f"{name}-{attr}" for name, attr, *_ in tracked),
-        )
     return tracked
 
 
@@ -795,6 +788,13 @@ class OptimizationAbstractMixin(OptimizationAbstractMGAMixin):
         )
         if plan and tracked:
             tracked = _planned_limits(n, tracked, weights, snapshots, **kwargs)
+        elif tracked:
+            logger.warning(
+                "Volume limits %s are tracked across the rolling horizon without "
+                "foresight: each window only sees what previous windows left open. "
+                "The dispatch pattern depends on the window order.",
+                ", ".join(f"{name}-{attr}" for name, attr, *_ in tracked),
+            )
 
         solver_name = kwargs.get("solver_name") or options.params.optimize.solver_name
         if (

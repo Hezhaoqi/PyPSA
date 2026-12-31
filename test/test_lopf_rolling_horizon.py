@@ -559,7 +559,7 @@ E_SUM_PLAN_CASES = {
 
 
 @pytest.mark.parametrize("case", E_SUM_PLAN_CASES)
-def test_rolling_horizon_e_sum_plan(case):
+def test_rolling_horizon_e_sum_plan(case, caplog):
     """Regression test for issue #2073.
 
     The power limits overestimate the energy of later windows if the load is
@@ -581,7 +581,11 @@ def test_rolling_horizon_e_sum_plan(case):
         with pytest.raises(RuntimeError, match="volume limits"):
             run("bound")
 
+    assert "without foresight" in caplog.text
+    caplog.clear()
+
     n = run("plan")
+    assert "without foresight" not in caplog.text
     assert n.c.generators.dynamic.p["gen"].sum() == pytest.approx(limit)
     assert n.c.generators.static.at["gen", "e_sum_min"] == limit
 
