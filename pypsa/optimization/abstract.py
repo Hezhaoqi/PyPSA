@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import gc
 import logging
+from copy import deepcopy
 from functools import reduce
 from itertools import product
 from typing import TYPE_CHECKING, Any
@@ -314,7 +315,9 @@ def _planned_limits(
     dispatch per snapshot of this plan is an amount of energy that later
     windows can reach, in contrast to the bound from the power limits.
     """
-    plan = n.copy()
+    # The pre-solve builds its own model. Skip any existing model, whose
+    # attached solver cannot be copied, without detaching it from the caller.
+    plan = deepcopy(n, memo={id(n._model): None})
     status, condition = plan.optimize(snapshots, consistency_check=False, **kwargs)
     if status != "ok":
         msg = (

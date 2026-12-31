@@ -599,6 +599,21 @@ def test_rolling_horizon_e_sum_plan_matches_pre_solve():
     pd.testing.assert_frame_equal(p, expected.c.generators.dynamic.p, atol=1e-6)
 
 
+def test_rolling_horizon_plan_after_solve():
+    """Replan with updated inputs without detaching the previous solver."""
+    n = get_e_sum_plan_network(0.5, E_SUM_PLAN_COSTS, e_sum_min=1.5)
+    n.optimize()
+    previous = n.model
+    solver = previous.solver_model
+    n.c.generators.static.at["gen", "e_sum_min"] = 2.0
+
+    n.optimize.optimize_with_rolling_horizon(horizon=3, overlap=1, volume_limits="plan")
+
+    assert previous.solver_model is solver
+    assert n.c.generators.dynamic.p["gen"].sum() == pytest.approx(2.0)
+    assert n.c.generators.static.at["gen", "e_sum_min"] == 2.0
+
+
 def test_rolling_horizon_e_sum_plan_max():
     """A minimum part load pushes energy into later windows against a maximum."""
     kwargs = {"p_min_pu": 0.4, "e_sum_max": 3.0}
